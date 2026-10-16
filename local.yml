@@ -4,14 +4,16 @@
 # for the bump-to-latest path; default is install-missing-only.
 #
 # Role order matters:
-#   1. common          - gather facts, sanity-check the environment
-#   2. native_packages - low-level utils from apt/dnf (platform binaries)
-#   3. homebrew        - install brew + fast-moving tools + toolchains (node/uv)
-#   4. desktop_tools   - install Linux GUI tools/fonts and desktop integration
-#   5. golang          - install Go via Homebrew
-#   6. rust            - install Rust via rustup + rust-analyzer
-#   7. lang_tools      - helix LSPs/formatters via go/cargo/npm/uv
-#   8. dotfiles        - hand off to the existing bare-repo dotfiles process
+#   1. common                 - gather facts, sanity-check the environment
+#   2. native_packages        - low-level utils from apt/dnf (platform binaries)
+#   3. homebrew               - install brew + fast-moving tools + toolchains (node/uv)
+#   4. desktop_tools          - install Linux GUI tools/fonts and desktop integration
+#   5. golang                 - install Go via Homebrew
+#   6. rust                   - install Rust via rustup + rust-analyzer
+#   7. oom_edit               - clone and release-build the oom-edit Markdown editor
+#   8. lang_tools             - helix LSPs/formatters via go/cargo/npm/uv
+#   9. git_credential_manager - install GCM from its GitHub release (never configures it)
+#   10. dotfiles               - hand off to the existing bare-repo dotfiles process
 
 - name: Provision local development machine
   hosts: localhost
@@ -27,19 +29,19 @@
     - name: Assert we are on a supported OS
       ansible.builtin.assert:
         that:
-          - ansible_system in ['Linux', 'Darwin']
+          - ansible_facts['system'] in ['Linux', 'Darwin']
         fail_msg: >-
-          Unsupported system '{{ ansible_system }}'.
+          Unsupported system '{{ ansible_facts['system'] }}'.
           This playbook supports Linux and macOS only.
 
     - name: Assert Linux is a supported family
       ansible.builtin.assert:
         that:
-          - ansible_os_family in ['Debian', 'RedHat']
+          - ansible_facts['os_family'] in ['Debian', 'RedHat']
         fail_msg: >-
-          Unsupported Linux family '{{ ansible_os_family }}'.
+          Unsupported Linux family '{{ ansible_facts['os_family'] }}'.
           Supported: Debian, RedHat (Enterprise Linux).
-      when: ansible_system == 'Linux'
+      when: ansible_facts['system'] == 'Linux'
 
   roles:
     - role: common
@@ -48,5 +50,7 @@
     - role: desktop_tools
     - role: golang
     - role: rust
+    - role: oom_edit
     - role: lang_tools
+    - role: git_credential_manager
     - role: dotfiles
