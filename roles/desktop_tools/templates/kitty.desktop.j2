@@ -1,0 +1,17 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=kitty
+GenericName=Terminal emulator
+Comment=Fast, feature-rich, GPU based terminal
+TryExec={{ kitty_desktop_executable }}
+Exec={{ kitty_desktop_executable }}
+Icon={{ kitty_desktop_icon }}
+Categories=System;TerminalEmulator;
+StartupNotify=true
+StartupWMClass=kitty
+Actions=New;
+
+[Desktop Action New]
+Name=New Terminal
+Exec={{ kitty_desktop_executable }}

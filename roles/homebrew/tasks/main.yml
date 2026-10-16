@@ -121,6 +121,39 @@
   loop: "{{ brew_wanted | intersect(brew_outdated.stdout_lines | default([])) }}"
   when: upgrade | bool
 
+- name: Gather installed Homebrew casks (macOS)
+  ansible.builtin.command: "{{ brew_bin_dir }}/brew list --cask"
+  register: brew_casks_installed
+  changed_when: false
+  check_mode: false
+  when: ansible_system == 'Darwin'
+
+- name: Compute missing Homebrew casks (macOS)
+  ansible.builtin.set_fact:
+    brew_casks_missing: "{{ homebrew_casks_darwin | difference(brew_casks_installed.stdout_lines) }}"
+  when: ansible_system == 'Darwin'
+
+- name: Install missing Homebrew casks (macOS)
+  ansible.builtin.command: "{{ brew_bin_dir }}/brew install --cask {{ item }}"
+  loop: "{{ brew_casks_missing }}"
+  when: ansible_system == 'Darwin'
+
+- name: Gather outdated Homebrew casks (macOS upgrade path)
+  ansible.builtin.command: "{{ brew_bin_dir }}/brew outdated --cask"
+  register: brew_casks_outdated
+  changed_when: false
+  check_mode: false
+  when:
+    - ansible_system == 'Darwin'
+    - upgrade | bool
+
+- name: Upgrade outdated Homebrew casks (macOS)
+  ansible.builtin.command: "{{ brew_bin_dir }}/brew upgrade --cask {{ item }}"
+  loop: "{{ homebrew_casks_darwin | intersect(brew_casks_outdated.stdout_lines | default([])) }}"
+  when:
+    - ansible_system == 'Darwin'
+    - upgrade | bool
+
 - name: Reminder to add brew to shell init (Linux)
   ansible.builtin.debug:
     msg: >-

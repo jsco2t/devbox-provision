@@ -16,6 +16,7 @@ native_packages_common:
   - tar
   - gnupg
   - ca-certificates
+  - fontconfig
   - vim
   - tmux
   # Also pulled in by the dev toolchain (build-essential / @Development Tools);

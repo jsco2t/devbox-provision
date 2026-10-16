@@ -1,0 +1,125 @@
+---
+# macOS gets both items as Homebrew casks in the preceding homebrew role.
+# Homebrew casks are macOS-only, so Linux uses the official upstream artifacts.
+
+- name: Check for JetBrains Mono Nerd Font (Linux)
+  ansible.builtin.stat:
+    path: "{{ jetbrains_mono_nerd_font_dir }}/JetBrainsMonoNerdFont-Regular.ttf"
+  register: jetbrains_mono_nerd_font
+  when: ansible_system == 'Linux'
+
+- name: Install JetBrains Mono Nerd Font (Linux)
+  when:
+    - ansible_system == 'Linux'
+    - not jetbrains_mono_nerd_font.stat.exists
+  block:
+    - name: Create user font directory
+      ansible.builtin.file:
+        path: "{{ jetbrains_mono_nerd_font_dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: Download JetBrains Mono Nerd Font
+      ansible.builtin.get_url:
+        url: "{{ jetbrains_mono_nerd_font_url }}"
+        dest: /tmp/JetBrainsMonoNerdFont.zip
+        mode: "0644"
+
+    - name: Extract JetBrains Mono Nerd Font
+      ansible.builtin.unarchive:
+        src: /tmp/JetBrainsMonoNerdFont.zip
+        dest: "{{ jetbrains_mono_nerd_font_dir }}"
+        remote_src: true
+
+    - name: Refresh the user font cache
+      ansible.builtin.command: fc-cache -f "{{ jetbrains_mono_nerd_font_dir }}"
+      changed_when: true
+
+- name: Check whether Kitty is already available (Linux)
+  ansible.builtin.shell:
+    cmd: command -v kitty
+  register: kitty_present
+  changed_when: false
+  failed_when: false
+  when: ansible_system == 'Linux'
+
+- name: Install Kitty from the official binary distribution (Linux)
+  ansible.builtin.shell:
+    cmd: curl -L https://sw.kovidgoyal.net/kitty/installer.sh | sh /dev/stdin launch=n
+  args:
+    creates: "{{ kitty_install_dir }}/bin/kitty"
+  when:
+    - ansible_system == 'Linux'
+    - kitty_present.rc != 0
+
+- name: Check for the official Kitty installation (Linux)
+  ansible.builtin.stat:
+    path: "{{ kitty_install_dir }}/bin/kitty"
+  register: kitty_official_install
+  when: ansible_system == 'Linux'
+
+- name: Compose detected Linux desktop name
+  ansible.builtin.set_fact:
+    desktop_tools_desktop: >-
+      {{ ansible_env.XDG_CURRENT_DESKTOP | default('') }}:
+      {{ ansible_env.XDG_SESSION_DESKTOP | default('') }}:
+      {{ ansible_env.DESKTOP_SESSION | default('') }}
+  when: ansible_system == 'Linux'
+
+- name: Check for a KDE or COSMIC desktop installation
+  ansible.builtin.shell:
+    cmd: >-
+      command -v startplasma-wayland >/dev/null 2>&1 ||
+      command -v startplasma-x11 >/dev/null 2>&1 ||
+      command -v cosmic-session >/dev/null 2>&1
+  register: supported_desktop_installed
+  changed_when: false
+  failed_when: false
+  when: ansible_system == 'Linux'
+
+- name: Select the installed Kitty executable and icon
+  ansible.builtin.set_fact:
+    kitty_desktop_executable: >-
+      {{ kitty_install_dir ~ '/bin/kitty'
+         if kitty_official_install.stat.exists
+         else kitty_present.stdout }}
+    kitty_desktop_icon: >-
+      {{ kitty_install_dir ~ '/share/icons/hicolor/256x256/apps/kitty.png'
+         if kitty_official_install.stat.exists
+         else 'kitty' }}
+  when:
+    - ansible_system == 'Linux'
+    - kitty_present.rc == 0 or kitty_official_install.stat.exists
+
+- name: Integrate Kitty with KDE and COSMIC application launchers
+  when:
+    - ansible_system == 'Linux'
+    - kitty_present.rc == 0 or kitty_official_install.stat.exists
+    - >-
+      desktop_tools_desktop is search('(?i)(kde|plasma|cosmic|pop)') or
+      supported_desktop_installed.rc == 0
+  block:
+    - name: Create per-user executable and application directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+      loop:
+        - "{{ ansible_user_dir }}/.local/bin"
+        - "{{ ansible_user_dir }}/.local/share/applications"
+
+    - name: Link Kitty executables into the user binary directory
+      ansible.builtin.file:
+        src: "{{ kitty_install_dir }}/bin/{{ item }}"
+        dest: "{{ ansible_user_dir }}/.local/bin/{{ item }}"
+        state: link
+        force: true
+      loop:
+        - kitty
+        - kitten
+      when: kitty_official_install.stat.exists
+
+    - name: Install Kitty desktop entry
+      ansible.builtin.template:
+        src: kitty.desktop.j2
+        dest: "{{ ansible_user_dir }}/.local/share/applications/kitty.desktop"
+        mode: "0644"

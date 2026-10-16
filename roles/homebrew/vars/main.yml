@@ -52,3 +52,10 @@ homebrew_formulae_darwin:
   - fd
   - tmux
   - vim
+
+# Graphical applications and fonts are Homebrew casks on macOS. Homebrew casks
+# are not supported on Linux; the desktop_tools role installs their Linux
+# equivalents from the official upstream distributions instead.
+homebrew_casks_darwin:
+  - kitty
+  - font-jetbrains-mono-nerd-font

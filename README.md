@@ -62,11 +62,13 @@ CI exercises. Roles run in order:
 2. **native_packages** — low-level utils from `apt`/`dnf` (enables EPEL on EL)
 3. **homebrew** — install Homebrew (Linux + Mac), then fast-moving tools +
    the `node`/`uv` toolchains
-4. **golang** — install Go via Homebrew
-5. **rust** — install Rust via `rustup` + the `rust-analyzer` component
-6. **lang_tools** — Helix editor LSPs/formatters/linters via their native
+4. **desktop_tools** — JetBrains Mono Nerd Font and Kitty Linux installation /
+   desktop integration (their macOS casks are handled by `homebrew`)
+5. **golang** — install Go via Homebrew
+6. **rust** — install Rust via `rustup` + the `rust-analyzer` component
+7. **lang_tools** — Helix editor LSPs/formatters/linters via their native
    installers (`go install`, `cargo install`, `npm i -g`, `uv tool install`)
-7. **dotfiles** — reproduce the bare-repo `dot` workflow idempotently
+8. **dotfiles** — reproduce the bare-repo `dot` workflow idempotently
 
 Environment dispatch uses Ansible facts, not hand-rolled detection:
 
@@ -86,6 +88,9 @@ Environment dispatch uses Ansible facts, not hand-rolled detection:
   `starship`, `eza`, `zoxide`, `git-delta`, `lazygit`, `gh`), the brew-only LSP
   tools (`marksman`, `shellcheck`), and the `node`/`uv` toolchains. See
   `roles/homebrew/vars/main.yml`.
+- **Desktop tools:** Kitty and JetBrains Mono Nerd Font use Homebrew casks on
+  macOS. Linux uses their official upstream distributions; Kitty receives a
+  per-user application entry when KDE/Plasma or COSMIC is detected.
 - **Go (`go install`):** Go LSP/formatter/linter set — `gopls`, `dlv`,
   `goimports`, `gofumpt`, `golangci-lint`, `staticcheck`, `yamlfmt`, `shfmt`,
   `efm-langserver`, `helm-ls`, plus `terraform-ls` (built from source rather
@@ -180,7 +185,7 @@ user, and runs `update-env.sh` three times:
 
 - The dotfiles role does **not** run the original destructive `rm -fr`
   preamble. It skips the bare clone if `~/.dotfiles` already exists and uses
-  `reset --hard origin/main` to apply tracked files, leaving untracked files
+  `reset --hard FETCH_HEAD` to apply tracked files, leaving untracked files
   in `$HOME` alone.
 - On Linux, ensure your dotfiles put the toolchains on `PATH`:
   `eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"`, plus `~/.cargo/bin`,

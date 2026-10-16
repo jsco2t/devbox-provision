@@ -1,0 +1,6 @@
+---
+jetbrains_mono_nerd_font_url: >-
+  https://github.com/ryanoasis/nerd-fonts/releases/latest/download/JetBrainsMono.zip
+jetbrains_mono_nerd_font_dir: "{{ ansible_user_dir }}/.local/share/fonts/JetBrainsMonoNerdFont"
+kitty_install_dir: "{{ ansible_user_dir }}/.local/kitty.app"
+

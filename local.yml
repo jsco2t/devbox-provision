@@ -7,10 +7,11 @@
 #   1. common          - gather facts, sanity-check the environment
 #   2. native_packages - low-level utils from apt/dnf (platform binaries)
 #   3. homebrew        - install brew + fast-moving tools + toolchains (node/uv)
-#   4. golang          - install Go via Homebrew
-#   5. rust            - install Rust via rustup + rust-analyzer
-#   6. lang_tools      - helix LSPs/formatters via go/cargo/npm/uv
-#   7. dotfiles        - hand off to the existing bare-repo dotfiles process
+#   4. desktop_tools   - install Linux GUI tools/fonts and desktop integration
+#   5. golang          - install Go via Homebrew
+#   6. rust            - install Rust via rustup + rust-analyzer
+#   7. lang_tools      - helix LSPs/formatters via go/cargo/npm/uv
+#   8. dotfiles        - hand off to the existing bare-repo dotfiles process
 
 - name: Provision local development machine
   hosts: localhost
@@ -44,6 +45,7 @@
     - role: common
     - role: native_packages
     - role: homebrew
+    - role: desktop_tools
     - role: golang
     - role: rust
     - role: lang_tools
