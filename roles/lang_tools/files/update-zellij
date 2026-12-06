@@ -1,0 +1,3 @@
+#!/bin/sh
+# Use rustup's Cargo even when ~/.cargo/bin is absent from the shell PATH.
+exec "$HOME/.cargo/bin/cargo" install --locked --no-default-features --features plugins_from_target,vendored_curl zellij

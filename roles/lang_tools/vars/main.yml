@@ -1,8 +1,9 @@
 ---
 # lang_tools role - language-native package lists for the helix editor's
-# LSPs, formatters, and linters. These tools move fast and/or are absent from
-# distro repos and Homebrew, so they are installed with their language's own
-# installer (go / cargo / npm / uv) exactly as the reference deps.sh does.
+# LSPs, formatters, and linters, plus Zellij. These tools move fast and/or are
+# absent from distro repos and Homebrew, so they use their language's own
+# installer (go / cargo / npm / uv). The Helix tools mirror deps.sh; Zellij
+# uses the custom Cargo features below.
 
 # Go tools: `go install <pkg>@latest` (re-running fetches latest = upgrade).
 lang_tools_go:
@@ -36,6 +37,9 @@ lang_tools_cargo:
   - name: dprint
     bin: dprint
     extra_args: ""
+  - name: zellij
+    bin: zellij
+    extra_args: "--no-default-features --features plugins_from_target,vendored_curl"
 
 # Cargo crates installed from a git source (not on crates.io).
 lang_tools_cargo_git:

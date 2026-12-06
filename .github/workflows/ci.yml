@@ -69,6 +69,11 @@ jobs:
             DOTFILES_USER_EMAIL="ci@example.com" \
             bash "$GITHUB_WORKSPACE/update-env.sh"
 
+      - name: Verify tool install and update contracts (isolated)
+        run: |
+          set -eux
+          sudo -u dev bash "$GITHUB_WORKSPACE/tests/verify-tools.sh"
+
       - name: Verify oom-edit install and Markdown routing
         run: |
           set -eux

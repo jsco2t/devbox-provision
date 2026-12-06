@@ -1,0 +1,32 @@
+---
+# Exercise the production Cargo tasks without installing tools on the host.
+- name: Verify requested tool additions
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  become: false
+  vars_files:
+    - ../roles/homebrew/vars/main.yml
+    - ../roles/lang_tools/vars/main.yml
+  vars:
+    ansible_facts:
+      user_dir: "{{ lookup('env', 'TOOLS_TEST_HOME') }}"
+    lang_tools_path: "{{ ansible_facts['user_dir'] }}/.cargo/bin:/usr/bin:/bin"
+  pre_tasks:
+    - name: OpenTofu uses Homebrew and Zellij uses Cargo
+      ansible.builtin.assert:
+        that:
+          - "'opentofu' in homebrew_formulae"
+          - "'zellij' not in homebrew_formulae"
+          - lang_tools_cargo | selectattr('name', 'equalto', 'zellij') | list | length == 1
+
+    - name: Limit the fixture to the requested Cargo tool
+      ansible.builtin.set_fact:
+        lang_tools_cargo: "{{ lang_tools_cargo | selectattr('name', 'equalto', 'zellij') | list }}"
+        lang_tools_cargo_git: []
+
+  tasks:
+    - name: Run production Cargo tasks
+      ansible.builtin.include_role:
+        name: lang_tools
+        tasks_from: cargo.yml

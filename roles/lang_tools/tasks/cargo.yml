@@ -40,6 +40,17 @@
   loop_control:
     label: "{{ item.name }}"
 
+- name: Ensure user-local bin directory exists for update helpers
+  ansible.builtin.file:
+    path: "{{ ansible_facts['user_dir'] }}/.local/bin"
+    state: directory
+
+- name: Install Zellij update helper
+  ansible.builtin.copy:
+    src: update-zellij
+    dest: "{{ ansible_facts['user_dir'] }}/.local/bin/update-zellij"
+    mode: "0755"
+
 # git-source crates (not published to crates.io).
 - name: cargo install (git source; --upgrade rebuilds latest)
   ansible.builtin.command:

@@ -73,7 +73,8 @@ CI exercises. Roles run in order:
 7. **oom_edit** — clone `oom-edit`, build its release target, and link it from
    `~/.local/bin`
 8. **lang_tools** — Helix editor LSPs/formatters/linters via their native
-   installers (`go install`, `cargo install`, `npm i -g`, `uv tool install`)
+   installers (`go install`, `cargo install`, `npm i -g`, `uv tool install`),
+   plus the custom Zellij build and its update helper
 9. **git_credential_manager** — install Git Credential Manager (GCM) from its
    GitHub release tarball into `~/.local/share/gcm-core`, linked from
    `~/.local/bin`; it never configures GCM
@@ -94,9 +95,9 @@ Environment dispatch uses Ansible facts, not hand-rolled detection:
   by default (`state: latest` under `--upgrade`). See
   `roles/native_packages/vars/main.yml`.
 - **Homebrew (Linux + Mac):** fast-moving tools (`bat`, `yq`, `neovim`, `helix`,
-  `starship`, `eza`, `zoxide`, `git-delta`, `lazygit`, `gh`), the brew-only LSP
-  tools (`marksman`, `shellcheck`), and the `node`/`uv` toolchains. See
-  `roles/homebrew/vars/main.yml`.
+  `starship`, `eza`, `zoxide`, `git-delta`, `lazygit`, `gh`, `opentofu`), the
+  brew-only LSP tools (`marksman`, `shellcheck`), and the `node`/`uv` toolchains.
+  See `roles/homebrew/vars/main.yml`.
 - **Desktop tools:** Kitty and JetBrains Mono Nerd Font use Homebrew casks on
   macOS. Linux uses their official upstream distributions; Kitty receives a
   per-user application entry when KDE/Plasma or COSMIC is detected.
@@ -105,7 +106,8 @@ Environment dispatch uses Ansible facts, not hand-rolled detection:
   `efm-langserver`, `helm-ls`, plus `terraform-ls` (built from source rather
   than HashiCorp's brew tap, to avoid that tap's trust gate).
 - **Cargo (`cargo install`):** `taplo-cli`, `harper-ls`, `dprint`,
-  `markdown-oxide` (git source).
+  `markdown-oxide` (git source), and `zellij`. Zellij is built with
+  `--locked --no-default-features --features plugins_from_target,vendored_curl`.
 - **npm (`npm i -g`):** language servers for Ansible, JSON/HTML/CSS, Dockerfile,
   Docker Compose, YAML, Bash, plus `markdownlint-cli` and `prettier`.
 - **uv (`uv tool install`):** `python-lsp-server`, `black`.
@@ -126,8 +128,9 @@ Environment dispatch uses Ansible facts, not hand-rolled detection:
 
 The `lang_tools` lists live in `roles/lang_tools/vars/main.yml`. They mirror
 what `jsco2t/dotfiles`'s `.config/helix/deps.sh` installs, expressed as
-idempotent Ansible. Which hosts use GCM, its credential store, and the
-precedence that keeps `gh` serving github.com are configuration owned by
+idempotent Ansible, and also install Zellij with the build options above.
+Which hosts use GCM, its credential store, and the precedence that keeps `gh`
+serving github.com are configuration owned by
 `jsco2t/dotfiles` (`.config/git/config`); this repository only installs GCM.
 Yazi's Markdown opener likewise remains configuration owned by the
 peer `jsco2t/dotfiles` repository; this repository only installs the tool. That
@@ -159,6 +162,15 @@ clone and re-runs its `update-env.sh`):
 ```
 
 Equivalently, from the clone itself: `./update-env.sh [--upgrade|--check]`.
+
+To update just Zellij with the same build options, run:
+
+```bash
+~/.local/bin/update-zellij
+```
+
+The helper invokes rustup's Cargo from `~/.cargo/bin` and runs
+`cargo install --locked --no-default-features --features plugins_from_target,vendored_curl zellij`.
 
 **Default vs. upgrade.** A default run is fast and idempotent — it installs
 missing tools and skips everything already present (`go`/`cargo`/`npm`/`uv`
@@ -223,7 +235,11 @@ an unprivileged user, and runs `update-env.sh` three times:
    (the idempotency guarantee).
 
 CI covers Debian only. The Enterprise Linux 9/10 and macOS paths are reasoned
-about but not tested in CI. `roles/git_credential_manager/tests/verify.sh` is a
+about but not tested in CI. After setup, CI also runs
+`bash tests/verify-tools.sh`: an isolated test with temporary Cargo/rustup stubs
+that checks the tool lists, Zellij build flags, default/upgrade behavior,
+idempotency, and the executable update helper without installing tools.
+`roles/git_credential_manager/tests/verify.sh` is a
 role-level acceptance test you can run by hand. It deletes and reinstalls GCM
 on the host it runs on.
 

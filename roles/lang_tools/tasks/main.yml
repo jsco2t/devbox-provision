@@ -1,6 +1,7 @@
 ---
 # lang_tools role - install/upgrade the helix editor's language tooling using
-# each language's native installer. Runs as the invoking user (never root):
+# each language's native installer, plus the custom Zellij build. Runs as the
+# invoking user (never root):
 # go/cargo/npm/uv all install into the user's home.
 #
 # Depends on the toolchains being present first:
