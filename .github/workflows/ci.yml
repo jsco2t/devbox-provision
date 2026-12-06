@@ -73,6 +73,13 @@ jobs:
         run: |
           set -eux
           sudo -u dev bash "$GITHUB_WORKSPACE/tests/verify-tools.sh"
+          sudo -u dev bash "$GITHUB_WORKSPACE/tests/verify-homebrew.sh"
+
+      - name: Verify vendored OpenSSL Perl prerequisites
+        run: |
+          set -eux
+          sudo -u dev perl -MFindBin -MIPC::Cmd -MFile::Compare -MFile::Copy \
+            -e 'print "OpenSSL Perl prerequisites available\n"'
 
       - name: Verify oom-edit install and Markdown routing
         run: |

@@ -22,6 +22,10 @@ native_packages_common:
   # Also pulled in by the dev toolchain (build-essential / @Development Tools);
   # listed explicitly so `make` is a guaranteed dependency on its own.
   - make
+  # Vendored OpenSSL (used by Zellij's vendored_curl build) needs Perl's core
+  # modules. On EL, perl-interpreter alone omits FindBin and IPC::Cmd; the
+  # full perl metapackage supplies these and the other core build modules.
+  - perl
 
 # Debian/Ubuntu-specific names.
 native_packages_debian:

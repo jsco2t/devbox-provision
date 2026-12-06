@@ -57,9 +57,13 @@ homebrew_formulae_darwin:
   - tmux
   - vim
 
-# Graphical applications and fonts are Homebrew casks on macOS. Homebrew casks
-# are not supported on Linux; the desktop_tools role installs their Linux
-# equivalents from the official upstream distributions instead.
+# Cross-platform casks. LazyWorktree comes from its upstream tap, explicitly
+# trusted by the role. Its cask supports both Linux and macOS on current brew.
+homebrew_casks:
+  - lazyworktree
+
+# Graphical applications and fonts use macOS-only casks. The desktop_tools
+# role installs their Linux equivalents from official upstream distributions.
 homebrew_casks_darwin:
   - kitty
   - font-jetbrains-mono-nerd-font

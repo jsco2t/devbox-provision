@@ -98,6 +98,10 @@ Environment dispatch uses Ansible facts, not hand-rolled detection:
   `starship`, `eza`, `zoxide`, `git-delta`, `lazygit`, `gh`, `opentofu`), the
   brew-only LSP tools (`marksman`, `shellcheck`), and the `node`/`uv` toolchains.
   See `roles/homebrew/vars/main.yml`.
+- **Homebrew cask (Linux + Mac):** LazyWorktree uses the upstream
+  `chmouel/lazyworktree` tap at `https://github.com/chmouel/lazyworktree`.
+  The role explicitly trusts and adds this tap for unattended installation.
+  Default runs skip installed casks; `--upgrade` updates outdated ones.
 - **Desktop tools:** Kitty and JetBrains Mono Nerd Font use Homebrew casks on
   macOS. Linux uses their official upstream distributions; Kitty receives a
   per-user application entry when KDE/Plasma or COSMIC is detected.
@@ -108,6 +112,9 @@ Environment dispatch uses Ansible facts, not hand-rolled detection:
 - **Cargo (`cargo install`):** `taplo-cli`, `harper-ls`, `dprint`,
   `markdown-oxide` (git source), and `zellij`. Zellij is built with
   `--locked --no-default-features --features plugins_from_target,vendored_curl`.
+  Its vendored OpenSSL build needs Perl's core modules. The native package
+  role installs the full `perl` package on Linux; Enterprise Linux's minimal
+  `perl-interpreter` package alone does not include `FindBin` and `IPC::Cmd`.
 - **npm (`npm i -g`):** language servers for Ansible, JSON/HTML/CSS, Dockerfile,
   Docker Compose, YAML, Bash, plus `markdownlint-cli` and `prettier`.
 - **uv (`uv tool install`):** `python-lsp-server`, `black`.
@@ -237,8 +244,12 @@ an unprivileged user, and runs `update-env.sh` three times:
 CI covers Debian only. The Enterprise Linux 9/10 and macOS paths are reasoned
 about but not tested in CI. After setup, CI also runs
 `bash tests/verify-tools.sh`: an isolated test with temporary Cargo/rustup stubs
-that checks the tool lists, Zellij build flags, default/upgrade behavior,
-idempotency, and the executable update helper without installing tools.
+that checks native build dependencies, tool lists, Zellij build flags,
+default/upgrade behavior, idempotency, and the executable update helper without
+installing tools. CI also checks that Perl can load the OpenSSL build modules.
+`bash tests/verify-homebrew.sh` exercises the real Homebrew role with a
+temporary Brew stub for Linux and macOS: tap/trust setup, cask installation,
+steady-state `changed=0`, and upgrades. It makes no host installs or downloads.
 `roles/git_credential_manager/tests/verify.sh` is a
 role-level acceptance test you can run by hand. It deletes and reinstalls GCM
 on the host it runs on.

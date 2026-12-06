@@ -61,6 +61,30 @@
   ansible.builtin.set_fact:
     brew_bin_dir: "{{ brew_prefix }}/bin"
 
+# LazyWorktree is the approved exception to the core-only policy. Trust its
+# actual upstream URL before tapping or loading casks, so no prompt can block
+# an unattended converge. The URL is explicit because this repository is not
+# named homebrew-lazyworktree, which `brew tap` otherwise assumes.
+- name: Trust the upstream LazyWorktree tap
+  ansible.builtin.command:
+    argv:
+      - "{{ brew_bin_dir }}/brew"
+      - trust
+      - --tap
+      - https://github.com/chmouel/lazyworktree
+  register: homebrew_lazyworktree_trust
+  changed_when: homebrew_lazyworktree_trust.stdout is match('Trusted tap:')
+
+- name: Add the upstream LazyWorktree tap
+  ansible.builtin.command:
+    argv:
+      - "{{ brew_bin_dir }}/brew"
+      - tap
+      - chmouel/lazyworktree
+      - https://github.com/chmouel/lazyworktree
+  register: homebrew_lazyworktree_tap
+  changed_when: "'Tapped ' in homebrew_lazyworktree_tap.stderr"
+
 # community.general.homebrew 6.x detects installed state by scraping
 # `brew info` text output for "Poured from bottle" / "Built from source".
 # Homebrew 6+ changed that output, breaking detection for every formula. The
@@ -71,8 +95,8 @@
 # break across brew or collection releases.
 #
 # On macOS we also pull in the low-level utils that Linux gets from its native
-# package manager. Everything here lives in homebrew-core (trusted by default);
-# no third-party taps are used, so there is no tap-trust gate to work around.
+# package manager. The formulae live in homebrew-core (trusted by default).
+# LazyWorktree's cross-platform cask uses the explicitly trusted tap above.
 
 - name: Gather installed Homebrew formulae
   ansible.builtin.command: "{{ brew_bin_dir }}/brew list --formula"
@@ -121,38 +145,37 @@
   loop: "{{ brew_wanted | intersect(brew_outdated.stdout_lines | default([])) }}"
   when: upgrade | bool
 
-- name: Gather installed Homebrew casks (macOS)
+- name: Build list of wanted casks
+  ansible.builtin.set_fact:
+    brew_casks_wanted: >-
+      {{ homebrew_casks
+         + (homebrew_casks_darwin if ansible_facts['system'] == 'Darwin' else []) }}
+
+- name: Gather installed Homebrew casks
   ansible.builtin.command: "{{ brew_bin_dir }}/brew list --cask"
   register: brew_casks_installed
   changed_when: false
   check_mode: false
-  when: ansible_facts['system'] == 'Darwin'
 
-- name: Compute missing Homebrew casks (macOS)
+- name: Compute missing Homebrew casks
   ansible.builtin.set_fact:
-    brew_casks_missing: "{{ homebrew_casks_darwin | difference(brew_casks_installed.stdout_lines) }}"
-  when: ansible_facts['system'] == 'Darwin'
+    brew_casks_missing: "{{ brew_casks_wanted | difference(brew_casks_installed.stdout_lines) }}"
 
-- name: Install missing Homebrew casks (macOS)
+- name: Install missing Homebrew casks
   ansible.builtin.command: "{{ brew_bin_dir }}/brew install --cask {{ item }}"
   loop: "{{ brew_casks_missing }}"
-  when: ansible_facts['system'] == 'Darwin'
 
-- name: Gather outdated Homebrew casks (macOS upgrade path)
+- name: Gather outdated Homebrew casks (upgrade path)
   ansible.builtin.command: "{{ brew_bin_dir }}/brew outdated --cask"
   register: brew_casks_outdated
   changed_when: false
   check_mode: false
-  when:
-    - ansible_facts['system'] == 'Darwin'
-    - upgrade | bool
+  when: upgrade | bool
 
-- name: Upgrade outdated Homebrew casks (macOS)
+- name: Upgrade outdated Homebrew casks
   ansible.builtin.command: "{{ brew_bin_dir }}/brew upgrade --cask {{ item }}"
-  loop: "{{ homebrew_casks_darwin | intersect(brew_casks_outdated.stdout_lines | default([])) }}"
-  when:
-    - ansible_facts['system'] == 'Darwin'
-    - upgrade | bool
+  loop: "{{ brew_casks_wanted | intersect(brew_casks_outdated.stdout_lines | default([])) }}"
+  when: upgrade | bool
 
 - name: Reminder to add brew to shell init (Linux)
   ansible.builtin.debug:

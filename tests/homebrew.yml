@@ -1,0 +1,16 @@
+---
+- name: Exercise Homebrew with a temporary command double
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  become: false
+  vars:
+    ansible_facts:
+      system: "{{ test_system }}"
+      architecture: x86_64
+    brew_prefix: "{{ lookup('env', 'BREW_TEST_PREFIX') }}"
+  environment:
+    PATH: "{{ brew_prefix }}/bin:{{ lookup('env', 'PATH') }}"
+    BREW_TEST_FORMULAE: "{{ (homebrew_formulae + homebrew_formulae_darwin) | join('\n') }}"
+  roles:
+    - homebrew

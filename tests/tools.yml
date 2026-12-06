@@ -8,11 +8,21 @@
   vars_files:
     - ../roles/homebrew/vars/main.yml
     - ../roles/lang_tools/vars/main.yml
+    - ../roles/native_packages/vars/main.yml
   vars:
     ansible_facts:
       user_dir: "{{ lookup('env', 'TOOLS_TEST_HOME') }}"
     lang_tools_path: "{{ ansible_facts['user_dir'] }}/.cargo/bin:/usr/bin:/bin"
   pre_tasks:
+    - name: Native build dependencies include the complete Perl core modules
+      ansible.builtin.assert:
+        that:
+          - "'perl' in native_packages_common + native_packages_debian"
+          - "'perl' in native_packages_common + native_packages_redhat"
+        fail_msg: >-
+          Vendored OpenSSL needs Perl's core modules, including FindBin and
+          IPC::Cmd. An interpreter alone is insufficient on Enterprise Linux.
+
     - name: OpenTofu uses Homebrew and Zellij uses Cargo
       ansible.builtin.assert:
         that:

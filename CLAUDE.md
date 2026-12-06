@@ -153,7 +153,13 @@ The split is deliberate — match it when adding tools:
   Note the `fdfind`→`fd` symlink shim on Debian/EL.
 - **Homebrew (Linux + macOS)** — fast-moving tools + the brew-only LSPs +
   node/uv toolchains. Lists in `roles/homebrew/vars/main.yml`. Only
-  homebrew-core; no third-party taps (avoids tap-trust gates). On **Linux** the
+  homebrew-core for formulae. LazyWorktree is the approved third-party tap
+  exception: `chmouel/lazyworktree` uses the explicit remote
+  `https://github.com/chmouel/lazyworktree` (not `homebrew-lazyworktree`). The
+  role runs `brew trust --tap` before adding the tap, then installs its
+  cross-platform cask from `homebrew_casks` on Linux and macOS. Desktop casks
+  remain in `homebrew_casks_darwin`. All other taps must remain official.
+  On **Linux** the
   role pre-creates the `/home/linuxbrew/.linuxbrew` prefix as root and chowns it
   to the invoking user *before* running the installer — the installer's own sudo
   can't authenticate under Ansible (no TTY, no become password passed to the
