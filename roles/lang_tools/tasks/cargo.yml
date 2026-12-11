@@ -51,10 +51,14 @@
     dest: "{{ ansible_facts['user_dir'] }}/.local/bin/update-zellij"
     mode: "0755"
 
-# git-source crates (not published to crates.io).
-- name: cargo install (git source; --upgrade rebuilds latest)
+# Git-source crates. Tagged crates stay pinned in upgrade mode too.
+- name: cargo install (git source; --upgrade rebuilds selected source)
   ansible.builtin.command:
-    cmd: "cargo install --locked {{ '--force' if (upgrade | bool) else '' }} --git {{ item.repo }} {{ item.name }}"
+    cmd: >-
+      cargo install --locked {{ '--force' if (upgrade | bool) else '' }}
+      --git {{ item.repo }}
+      {{ '--tag ' ~ item.tag if item.tag is defined else '' }}
+      {{ item.name }} {{ item.extra_args | default('') }}
   args:
     creates: "{{ omit if (upgrade | bool) else ansible_facts['user_dir'] ~ '/.cargo/bin/' ~ item.bin }}"
   environment:

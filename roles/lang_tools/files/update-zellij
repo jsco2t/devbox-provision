@@ -1,3 +1,6 @@
 #!/bin/sh
 # Use rustup's Cargo even when ~/.cargo/bin is absent from the shell PATH.
-exec "$HOME/.cargo/bin/cargo" install --locked --no-default-features --features plugins_from_target,vendored_curl zellij
+# Force replacement of an existing crates.io or older fork build.
+exec "$HOME/.cargo/bin/cargo" install --locked --force \
+    --git https://github.com/jsco2t/zellij.git --tag jsco2t/v0.47.0-1 \
+    --no-default-features --features plugins_from_target,vendored_curl zellij

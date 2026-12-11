@@ -110,7 +110,8 @@ Environment dispatch uses Ansible facts, not hand-rolled detection:
   `efm-langserver`, `helm-ls`, plus `terraform-ls` (built from source rather
   than HashiCorp's brew tap, to avoid that tap's trust gate).
 - **Cargo (`cargo install`):** `taplo-cli`, `harper-ls`, `dprint`,
-  `markdown-oxide` (git source), and `zellij`. Zellij is built with
+  `markdown-oxide` (git source), and `zellij` from the `jsco2t/zellij` fork,
+  pinned to tag `jsco2t/v0.47.0-1` in both default and upgrade modes. It is built with
   `--locked --no-default-features --features plugins_from_target,vendored_curl`.
   Its vendored OpenSSL build needs Perl's core modules. The native package
   role installs the full `perl` package on Linux; Enterprise Linux's minimal
@@ -143,6 +144,11 @@ Yazi's Markdown opener likewise remains configuration owned by the
 peer `jsco2t/dotfiles` repository; this repository only installs the tool. That
 configuration routes Markdown through `~/.local/bin/md_router.sh`, which uses
 the adjacent `oom-edit` when available and falls back to `hx` otherwise.
+Zellij configuration also lives in dotfiles: `.config/zellij/config.kdl` and
+`.config/zellij/layouts/compact-top.kdl` provide the custom top bar layout and
+fork-specific plugin options. Provisioning fetches these from the dotfiles
+remote, so changes in a local dotfiles checkout must be committed and pushed
+before they reach provisioned machines.
 
 ## Usage
 
@@ -176,8 +182,18 @@ To update just Zellij with the same build options, run:
 ~/.local/bin/update-zellij
 ```
 
-The helper invokes rustup's Cargo from `~/.cargo/bin` and runs
-`cargo install --locked --no-default-features --features plugins_from_target,vendored_curl zellij`.
+The helper invokes rustup's Cargo from `~/.cargo/bin` and runs:
+
+```bash
+cargo install --locked --force \
+  --git https://github.com/jsco2t/zellij.git --tag jsco2t/v0.47.0-1 \
+  --no-default-features --features plugins_from_target,vendored_curl zellij
+```
+
+Existing Zellij binaries are skipped on a default converge. Use the helper or
+`./update-env.sh --upgrade` to replace a previous build with the pinned fork.
+To bump the fork, update the tag in `roles/lang_tools/vars/main.yml` and
+`roles/lang_tools/files/update-zellij` together.
 
 **Default vs. upgrade.** A default run is fast and idempotent — it installs
 missing tools and skips everything already present (`go`/`cargo`/`npm`/`uv`

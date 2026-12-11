@@ -37,11 +37,15 @@ converge() {
     }
 }
 
-expected_install=$(printf '%s\n' install --locked zellij \
+expected_install=$(printf '%s\n' install --locked \
+    --git https://github.com/jsco2t/zellij.git --tag jsco2t/v0.47.0-1 zellij \
     --no-default-features --features plugins_from_target,vendored_curl)
-expected_upgrade=$(printf '%s\n' install --locked --force zellij \
+expected_upgrade=$(printf '%s\n' install --locked --force \
+    --git https://github.com/jsco2t/zellij.git --tag jsco2t/v0.47.0-1 zellij \
     --no-default-features --features plugins_from_target,vendored_curl)
-expected_helper=$(printf '%s\n' install --locked --no-default-features \
+expected_helper=$(printf '%s\n' install --locked --force \
+    --git https://github.com/jsco2t/zellij.git --tag jsco2t/v0.47.0-1 \
+    --no-default-features \
     --features plugins_from_target,vendored_curl zellij)
 
 # Fresh install: required flags, Rust refreshed, executable helper deployed.
