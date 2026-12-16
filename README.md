@@ -111,7 +111,7 @@ Environment dispatch uses Ansible facts, not hand-rolled detection:
   than HashiCorp's brew tap, to avoid that tap's trust gate).
 - **Cargo (`cargo install`):** `taplo-cli`, `harper-ls`, `dprint`,
   `markdown-oxide` (git source), and `zellij` from the `jsco2t/zellij` fork,
-  pinned to tag `jsco2t/v0.47.0-1` in both default and upgrade modes. It is built with
+  pinned to tag `jsco2t/v0.47.0-3` in both default and upgrade modes. It is built with
   `--locked --no-default-features --features plugins_from_target,vendored_curl`.
   Its vendored OpenSSL build needs Perl's core modules. The native package
   role installs the full `perl` package on Linux; Enterprise Linux's minimal
@@ -186,7 +186,7 @@ The helper invokes rustup's Cargo from `~/.cargo/bin` and runs:
 
 ```bash
 cargo install --locked --force \
-  --git https://github.com/jsco2t/zellij.git --tag jsco2t/v0.47.0-1 \
+  --git https://github.com/jsco2t/zellij.git --tag jsco2t/v0.47.0-3 \
   --no-default-features --features plugins_from_target,vendored_curl zellij
 ```
 

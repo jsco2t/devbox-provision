@@ -1,4 +1,3 @@
----
 # lang_tools role - language-native package lists for the helix editor's
 # LSPs, formatters, and linters, plus Zellij. These tools move fast and/or are
 # absent from distro repos and Homebrew, so they use their language's own
@@ -22,7 +21,6 @@ lang_tools_go:
   # we build it from source here instead. Self-reports a "dev" version but is
   # functionally complete.
   - github.com/hashicorp/terraform-ls
-
 # Cargo crates from crates.io. `bin` is the installed binary name in
 # ~/.cargo/bin, used as the skip-if-present guard on a default converge (it can
 # differ from the crate name, e.g. taplo-cli installs `taplo`). A wrong `bin`
@@ -37,7 +35,6 @@ lang_tools_cargo:
   - name: dprint
     bin: dprint
     extra_args: ""
-
 # Cargo crates installed from a git source. Optional `tag` pins a release;
 # without it, --upgrade follows the repository's default branch.
 lang_tools_cargo_git:
@@ -47,9 +44,8 @@ lang_tools_cargo_git:
   - name: zellij
     bin: zellij
     repo: "https://github.com/jsco2t/zellij.git"
-    tag: "jsco2t/v0.47.0-1"
+    tag: "jsco2t/v0.47.0-4"
     extra_args: "--no-default-features --features plugins_from_target,vendored_curl"
-
 # npm global packages: `npm i -g <pkg>` (always installs latest = upgrade).
 lang_tools_npm:
   - "@ansible/ansible-language-server"
@@ -60,7 +56,6 @@ lang_tools_npm:
   - bash-language-server
   - markdownlint-cli
   - prettier
-
 # Python tools via uv (isolated per-tool venvs). `bin` is the entry-point shim
 # uv drops in ~/.local/bin, used as the skip-if-present guard on a default run.
 lang_tools_python:

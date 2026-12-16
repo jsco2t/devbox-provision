@@ -14,7 +14,7 @@ export TOOLS_TEST_LOG="$test_dir/cargo.log"
 export TOOLS_TEST_RUSTUP_LOG="$test_dir/rustup.log"
 mkdir -p "$TOOLS_TEST_HOME/.cargo/bin"
 
-cat > "$TOOLS_TEST_HOME/.cargo/bin/cargo" <<'SH'
+cat >"$TOOLS_TEST_HOME/.cargo/bin/cargo" <<'SH'
 #!/bin/sh
 printf '%s\n' "$@" >> "$TOOLS_TEST_LOG"
 if [ "${TOOLS_TEST_EXIT:-0}" -ne 0 ]; then
@@ -23,7 +23,7 @@ fi
 printf '#!/bin/sh\nexit 0\n' > "$TOOLS_TEST_HOME/.cargo/bin/zellij"
 chmod +x "$TOOLS_TEST_HOME/.cargo/bin/zellij"
 SH
-cat > "$TOOLS_TEST_HOME/.cargo/bin/rustup" <<'SH'
+cat >"$TOOLS_TEST_HOME/.cargo/bin/rustup" <<'SH'
 #!/bin/sh
 printf '%s\n' "$@" >> "$TOOLS_TEST_RUSTUP_LOG"
 SH
@@ -31,20 +31,20 @@ chmod +x "$TOOLS_TEST_HOME/.cargo/bin/cargo" "$TOOLS_TEST_HOME/.cargo/bin/rustup
 
 converge() {
     ansible-playbook -i 'localhost,' "$repo_dir/tests/tools.yml" \
-        -e "upgrade=$1" > "$test_dir/converge.log" 2>&1 || {
-        cat "$test_dir/converge.log"
-        return 1
-    }
+        -e "upgrade=$1" >"$test_dir/converge.log" 2>&1 || {
+            cat "$test_dir/converge.log"
+            return 1
+        }
 }
 
 expected_install=$(printf '%s\n' install --locked \
-    --git https://github.com/jsco2t/zellij.git --tag jsco2t/v0.47.0-1 zellij \
+    --git https://github.com/jsco2t/zellij.git --tag jsco2t/v0.47.0-4 zellij \
     --no-default-features --features plugins_from_target,vendored_curl)
 expected_upgrade=$(printf '%s\n' install --locked --force \
-    --git https://github.com/jsco2t/zellij.git --tag jsco2t/v0.47.0-1 zellij \
+    --git https://github.com/jsco2t/zellij.git --tag jsco2t/v0.47.0-4 zellij \
     --no-default-features --features plugins_from_target,vendored_curl)
 expected_helper=$(printf '%s\n' install --locked --force \
-    --git https://github.com/jsco2t/zellij.git --tag jsco2t/v0.47.0-1 \
+    --git https://github.com/jsco2t/zellij.git --tag jsco2t/v0.47.0-4 \
     --no-default-features \
     --features plugins_from_target,vendored_curl zellij)
 
@@ -56,8 +56,8 @@ test -x "$TOOLS_TEST_HOME/.cargo/bin/zellij"
 test -x "$TOOLS_TEST_HOME/.local/bin/update-zellij"
 
 # Steady state: no Cargo/rustup invocation and no Ansible changes.
-: > "$TOOLS_TEST_LOG"
-: > "$TOOLS_TEST_RUSTUP_LOG"
+: >"$TOOLS_TEST_LOG"
+: >"$TOOLS_TEST_RUSTUP_LOG"
 converge false
 test ! -s "$TOOLS_TEST_LOG"
 test ! -s "$TOOLS_TEST_RUSTUP_LOG"
@@ -66,7 +66,7 @@ grep -Eq 'changed=0[[:space:]]+unreachable=0[[:space:]]+failed=0' "$test_dir/con
 # Upgrade: rebuild even though the Zellij binary already exists.
 converge true
 test "$(cat "$TOOLS_TEST_LOG")" = "$expected_upgrade"
-: > "$TOOLS_TEST_LOG"
+: >"$TOOLS_TEST_LOG"
 converge false
 test ! -s "$TOOLS_TEST_LOG"
 grep -Eq 'changed=0[[:space:]]+unreachable=0[[:space:]]+failed=0' "$test_dir/converge.log"
