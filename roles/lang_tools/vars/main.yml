@@ -39,7 +39,7 @@ lang_tools_tessera:
   name: tessera
   bin: tessera
   repo: "https://github.com/jsco2t/tessera.git"
-  tag: "v0.2.0"
+  tag: "v0.3.0"
 # Cargo crates installed from a git source. Optional `tag` pins a release;
 # without it, --upgrade follows the repository's default branch.
 lang_tools_cargo_git:
