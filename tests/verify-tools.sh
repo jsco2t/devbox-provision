@@ -20,8 +20,8 @@ printf '%s\n' "$@" >> "$TOOLS_TEST_LOG"
 if [ "${TOOLS_TEST_EXIT:-0}" -ne 0 ]; then
     exit "$TOOLS_TEST_EXIT"
 fi
-printf '#!/bin/sh\nexit 0\n' > "$TOOLS_TEST_HOME/.cargo/bin/zellij"
-chmod +x "$TOOLS_TEST_HOME/.cargo/bin/zellij"
+printf '#!/bin/sh\nexit 0\n' > "$TOOLS_TEST_HOME/.cargo/bin/tessera"
+chmod +x "$TOOLS_TEST_HOME/.cargo/bin/tessera"
 SH
 cat >"$TOOLS_TEST_HOME/.cargo/bin/rustup" <<'SH'
 #!/bin/sh
@@ -38,22 +38,21 @@ converge() {
 }
 
 expected_install=$(printf '%s\n' install --locked \
-    --git https://github.com/jsco2t/zellij.git --tag jsco2t/v0.47.0-4 zellij \
-    --no-default-features --features plugins_from_target,vendored_curl)
+    --git https://github.com/jsco2t/tessera.git --tag v0.2.0 tessera)
 expected_upgrade=$(printf '%s\n' install --locked --force \
-    --git https://github.com/jsco2t/zellij.git --tag jsco2t/v0.47.0-4 zellij \
-    --no-default-features --features plugins_from_target,vendored_curl)
-expected_helper=$(printf '%s\n' install --locked --force \
-    --git https://github.com/jsco2t/zellij.git --tag jsco2t/v0.47.0-4 \
-    --no-default-features \
-    --features plugins_from_target,vendored_curl zellij)
+    --git https://github.com/jsco2t/tessera.git --tag v0.2.0 tessera)
 
-# Fresh install: required flags, Rust refreshed, executable helper deployed.
+# A machine with Zellij installed still needs Tessera.
+mkdir -p "$TOOLS_TEST_HOME/.local/bin"
+printf '#!/bin/sh\necho legacy-zellij\n' > "$TOOLS_TEST_HOME/.cargo/bin/zellij"
+printf '#!/bin/sh\nexit 99\n' > "$TOOLS_TEST_HOME/.local/bin/update-zellij"
+chmod +x "$TOOLS_TEST_HOME/.cargo/bin/zellij" "$TOOLS_TEST_HOME/.local/bin/update-zellij"
 converge false
 test "$(cat "$TOOLS_TEST_LOG")" = "$expected_install"
 test "$(cat "$TOOLS_TEST_RUSTUP_LOG")" = "$(printf '%s\n' update stable)"
-test -x "$TOOLS_TEST_HOME/.cargo/bin/zellij"
-test -x "$TOOLS_TEST_HOME/.local/bin/update-zellij"
+test -x "$TOOLS_TEST_HOME/.cargo/bin/tessera"
+test -x "$TOOLS_TEST_HOME/.local/bin/update-tessera"
+test "$("$TOOLS_TEST_HOME/.cargo/bin/zellij")" = legacy-zellij
 
 # Steady state: no Cargo/rustup invocation and no Ansible changes.
 : >"$TOOLS_TEST_LOG"
@@ -63,7 +62,7 @@ test ! -s "$TOOLS_TEST_LOG"
 test ! -s "$TOOLS_TEST_RUSTUP_LOG"
 grep -Eq 'changed=0[[:space:]]+unreachable=0[[:space:]]+failed=0' "$test_dir/converge.log"
 
-# Upgrade: rebuild even though the Zellij binary already exists.
+# Upgrade: rebuild the installed Tessera binary.
 converge true
 test "$(cat "$TOOLS_TEST_LOG")" = "$expected_upgrade"
 : >"$TOOLS_TEST_LOG"
@@ -76,11 +75,14 @@ grep -Eq 'changed=0[[:space:]]+unreachable=0[[:space:]]+failed=0' "$test_dir/con
 helper_home="$test_dir/home with spaces"
 mkdir -p "$helper_home/.cargo/bin"
 cp "$TOOLS_TEST_HOME/.cargo/bin/cargo" "$helper_home/.cargo/bin/cargo"
-HOME="$helper_home" PATH=/usr/bin:/bin "$TOOLS_TEST_HOME/.local/bin/update-zellij"
-test "$(cat "$TOOLS_TEST_LOG")" = "$expected_helper"
+for helper in update-tessera update-zellij; do
+    : >"$TOOLS_TEST_LOG"
+    HOME="$helper_home" PATH=/usr/bin:/bin "$TOOLS_TEST_HOME/.local/bin/$helper"
+    test "$(cat "$TOOLS_TEST_LOG")" = "$expected_upgrade"
+done
 status=0
 HOME="$helper_home" PATH=/usr/bin:/bin TOOLS_TEST_EXIT=42 \
-    "$TOOLS_TEST_HOME/.local/bin/update-zellij" || status=$?
+    "$TOOLS_TEST_HOME/.local/bin/update-tessera" || status=$?
 test "$status" -eq 42
 
-echo 'Tool checks passed: install flags, idempotency, upgrade, and update-zellij.'
+echo 'Tool checks passed: Tessera install flags, idempotency, upgrade, and update helpers.'

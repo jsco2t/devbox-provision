@@ -45,11 +45,14 @@
     path: "{{ ansible_facts['user_dir'] }}/.local/bin"
     state: directory
 
-- name: Install Zellij update helper
-  ansible.builtin.copy:
-    src: update-zellij
-    dest: "{{ ansible_facts['user_dir'] }}/.local/bin/update-zellij"
+- name: Install Tessera update helper under both command names
+  ansible.builtin.template:
+    src: update-tessera.j2
+    dest: "{{ ansible_facts['user_dir'] }}/.local/bin/{{ item }}"
     mode: "0755"
+  loop:
+    - update-tessera
+    - update-zellij
 
 # Git-source crates. Tagged crates stay pinned in upgrade mode too.
 - name: cargo install (git source; --upgrade rebuilds selected source)

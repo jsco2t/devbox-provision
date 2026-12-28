@@ -74,7 +74,7 @@ CI exercises. Roles run in order:
    `~/.local/bin`
 8. **lang_tools** — Helix editor LSPs/formatters/linters via their native
    installers (`go install`, `cargo install`, `npm i -g`, `uv tool install`),
-   plus the custom Zellij build and its update helper
+   plus Tessera and its update helper
 9. **git_credential_manager** — install Git Credential Manager (GCM) from its
    GitHub release tarball into `~/.local/share/gcm-core`, linked from
    `~/.local/bin`; it never configures GCM
@@ -110,12 +110,11 @@ Environment dispatch uses Ansible facts, not hand-rolled detection:
   `efm-langserver`, `helm-ls`, plus `terraform-ls` (built from source rather
   than HashiCorp's brew tap, to avoid that tap's trust gate).
 - **Cargo (`cargo install`):** `taplo-cli`, `harper-ls`, `dprint`,
-  `markdown-oxide` (git source), and `zellij` from the `jsco2t/zellij` fork,
-  pinned to tag `jsco2t/v0.47.0-3` in both default and upgrade modes. It is built with
-  `--locked --no-default-features --features plugins_from_target,vendored_curl`.
-  Its vendored OpenSSL build needs Perl's core modules. The native package
-  role installs the full `perl` package on Linux; Enterprise Linux's minimal
-  `perl-interpreter` package alone does not include `FindBin` and `IPC::Cmd`.
+  `markdown-oxide` (git source), and `tessera` from `jsco2t/tessera`, pinned to
+  `v0.2.0` in both default and upgrade modes. Tessera builds with `--locked`
+  and its default features, which include vendored curl and OpenSSL. The
+  native package role installs the full `perl` package on Linux to provide
+  the required OpenSSL build modules `FindBin` and `IPC::Cmd`.
 - **npm (`npm i -g`):** language servers for Ansible, JSON/HTML/CSS, Dockerfile,
   Docker Compose, YAML, Bash, plus `markdownlint-cli` and `prettier`.
 - **uv (`uv tool install`):** `python-lsp-server`, `black`.
@@ -136,7 +135,7 @@ Environment dispatch uses Ansible facts, not hand-rolled detection:
 
 The `lang_tools` lists live in `roles/lang_tools/vars/main.yml`. They mirror
 what `jsco2t/dotfiles`'s `.config/helix/deps.sh` installs, expressed as
-idempotent Ansible, and also install Zellij with the build options above.
+idempotent Ansible, and also install Tessera.
 Which hosts use GCM, its credential store, and the precedence that keeps `gh`
 serving github.com are configuration owned by
 `jsco2t/dotfiles` (`.config/git/config`); this repository only installs GCM.
@@ -144,11 +143,9 @@ Yazi's Markdown opener likewise remains configuration owned by the
 peer `jsco2t/dotfiles` repository; this repository only installs the tool. That
 configuration routes Markdown through `~/.local/bin/md_router.sh`, which uses
 the adjacent `oom-edit` when available and falls back to `hx` otherwise.
-Zellij configuration also lives in dotfiles: `.config/zellij/config.kdl` and
-`.config/zellij/layouts/compact-top.kdl` provide the custom top bar layout and
-fork-specific plugin options. Provisioning fetches these from the dotfiles
-remote, so changes in a local dotfiles checkout must be committed and pushed
-before they reach provisioned machines.
+Tessera uses its own configuration directory. For help adapting existing Zellij
+settings in dotfiles, see the
+[Tessera migration guide](https://github.com/jsco2t/tessera/blob/v0.2.0/docs/MIGRATION.md).
 
 ## Usage
 
@@ -176,24 +173,23 @@ clone and re-runs its `update-env.sh`):
 
 Equivalently, from the clone itself: `./update-env.sh [--upgrade|--check]`.
 
-To update just Zellij with the same build options, run:
+To update just Tessera, run:
 
 ```bash
-~/.local/bin/update-zellij
+~/.local/bin/update-tessera
 ```
 
 The helper invokes rustup's Cargo from `~/.cargo/bin` and runs:
 
 ```bash
 cargo install --locked --force \
-  --git https://github.com/jsco2t/zellij.git --tag jsco2t/v0.47.0-3 \
-  --no-default-features --features plugins_from_target,vendored_curl zellij
+  --git https://github.com/jsco2t/tessera.git --tag v0.2.0 tessera
 ```
 
-Existing Zellij binaries are skipped on a default converge. Use the helper or
-`./update-env.sh --upgrade` to replace a previous build with the pinned fork.
-To bump the fork, update the tag in `roles/lang_tools/vars/main.yml` and
-`roles/lang_tools/files/update-zellij` together.
+A default converge installs `~/.cargo/bin/tessera` if it is missing, including
+on machines with an existing `zellij` binary. Both `update-tessera` and the
+legacy `update-zellij` command rebuild Tessera at the release pinned in
+`roles/lang_tools/vars/main.yml`, as does `./update-env.sh --upgrade`.
 
 **Default vs. upgrade.** A default run is fast and idempotent — it installs
 missing tools and skips everything already present (`go`/`cargo`/`npm`/`uv`
@@ -260,7 +256,7 @@ an unprivileged user, and runs `update-env.sh` three times:
 CI covers Debian only. The Enterprise Linux 9/10 and macOS paths are reasoned
 about but not tested in CI. After setup, CI also runs
 `bash tests/verify-tools.sh`: an isolated test with temporary Cargo/rustup stubs
-that checks native build dependencies, tool lists, Zellij build flags,
+that checks native build dependencies, tool lists, Tessera build flags,
 default/upgrade behavior, idempotency, and the executable update helper without
 installing tools. CI also checks that Perl can load the OpenSSL build modules.
 `bash tests/verify-homebrew.sh` exercises the real Homebrew role with a

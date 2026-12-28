@@ -1,0 +1,6 @@
+#!/bin/sh
+# Use rustup's Cargo even when ~/.cargo/bin is absent from the shell PATH.
+exec "$HOME/.cargo/bin/cargo" install --locked --force \
+    --git {{ lang_tools_tessera.repo | quote }} \
+    --tag {{ lang_tools_tessera.tag | quote }} \
+    {{ lang_tools_tessera.name | quote }}

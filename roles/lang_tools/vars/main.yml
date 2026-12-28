@@ -1,8 +1,7 @@
 # lang_tools role - language-native package lists for the helix editor's
-# LSPs, formatters, and linters, plus Zellij. These tools move fast and/or are
+# LSPs, formatters, and linters, plus Tessera. These tools move fast and/or are
 # absent from distro repos and Homebrew, so they use their language's own
-# installer (go / cargo / npm / uv). The Helix tools mirror deps.sh; Zellij
-# uses the pinned fork and custom Cargo features below.
+# installer (go / cargo / npm / uv). The Helix tools mirror deps.sh.
 
 # Go tools: `go install <pkg>@latest` (re-running fetches latest = upgrade).
 lang_tools_go:
@@ -35,17 +34,19 @@ lang_tools_cargo:
   - name: dprint
     bin: dprint
     extra_args: ""
+# Both the playbook and the update helper use this Tessera release pin.
+lang_tools_tessera:
+  name: tessera
+  bin: tessera
+  repo: "https://github.com/jsco2t/tessera.git"
+  tag: "v0.2.0"
 # Cargo crates installed from a git source. Optional `tag` pins a release;
 # without it, --upgrade follows the repository's default branch.
 lang_tools_cargo_git:
   - name: markdown-oxide
     bin: markdown-oxide
     repo: "https://github.com/Feel-ix-343/markdown-oxide.git"
-  - name: zellij
-    bin: zellij
-    repo: "https://github.com/jsco2t/zellij.git"
-    tag: "jsco2t/v0.47.0-4"
-    extra_args: "--no-default-features --features plugins_from_target,vendored_curl"
+  - "{{ lang_tools_tessera }}"
 # npm global packages: `npm i -g <pkg>` (always installs latest = upgrade).
 lang_tools_npm:
   - "@ansible/ansible-language-server"
