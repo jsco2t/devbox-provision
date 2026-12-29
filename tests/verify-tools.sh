@@ -38,20 +38,22 @@ converge() {
 }
 
 expected_install=$(printf '%s\n' install --locked \
-    --git https://github.com/jsco2t/tessera.git --tag v0.3.0 tessera)
+    --git https://github.com/jsco2t/tessera.git --tag v0.3.5 tessera)
 expected_upgrade=$(printf '%s\n' install --locked --force \
-    --git https://github.com/jsco2t/tessera.git --tag v0.3.0 tessera)
+    --git https://github.com/jsco2t/tessera.git --tag v0.3.5 tessera)
 
 # A machine with Zellij installed still needs Tessera.
+legacy_helper="$TOOLS_TEST_HOME/.local/bin/update-zellij"
 mkdir -p "$TOOLS_TEST_HOME/.local/bin"
 printf '#!/bin/sh\necho legacy-zellij\n' > "$TOOLS_TEST_HOME/.cargo/bin/zellij"
-printf '#!/bin/sh\nexit 99\n' > "$TOOLS_TEST_HOME/.local/bin/update-zellij"
-chmod +x "$TOOLS_TEST_HOME/.cargo/bin/zellij" "$TOOLS_TEST_HOME/.local/bin/update-zellij"
+printf '#!/bin/sh\nexit 99\n' > "$legacy_helper"
+chmod +x "$TOOLS_TEST_HOME/.cargo/bin/zellij" "$legacy_helper"
 converge false
 test "$(cat "$TOOLS_TEST_LOG")" = "$expected_install"
 test "$(cat "$TOOLS_TEST_RUSTUP_LOG")" = "$(printf '%s\n' update stable)"
 test -x "$TOOLS_TEST_HOME/.cargo/bin/tessera"
 test -x "$TOOLS_TEST_HOME/.local/bin/update-tessera"
+[[ ! -e "$legacy_helper" && ! -L "$legacy_helper" ]]
 test "$("$TOOLS_TEST_HOME/.cargo/bin/zellij")" = legacy-zellij
 
 # Steady state: no Cargo/rustup invocation and no Ansible changes.
@@ -65,6 +67,7 @@ grep -Eq 'changed=0[[:space:]]+unreachable=0[[:space:]]+failed=0' "$test_dir/con
 # Upgrade: rebuild the installed Tessera binary.
 converge true
 test "$(cat "$TOOLS_TEST_LOG")" = "$expected_upgrade"
+[[ ! -e "$legacy_helper" && ! -L "$legacy_helper" ]]
 : >"$TOOLS_TEST_LOG"
 converge false
 test ! -s "$TOOLS_TEST_LOG"
@@ -75,14 +78,12 @@ grep -Eq 'changed=0[[:space:]]+unreachable=0[[:space:]]+failed=0' "$test_dir/con
 helper_home="$test_dir/home with spaces"
 mkdir -p "$helper_home/.cargo/bin"
 cp "$TOOLS_TEST_HOME/.cargo/bin/cargo" "$helper_home/.cargo/bin/cargo"
-for helper in update-tessera update-zellij; do
-    : >"$TOOLS_TEST_LOG"
-    HOME="$helper_home" PATH=/usr/bin:/bin "$TOOLS_TEST_HOME/.local/bin/$helper"
-    test "$(cat "$TOOLS_TEST_LOG")" = "$expected_upgrade"
-done
+: >"$TOOLS_TEST_LOG"
+HOME="$helper_home" PATH=/usr/bin:/bin "$TOOLS_TEST_HOME/.local/bin/update-tessera"
+test "$(cat "$TOOLS_TEST_LOG")" = "$expected_upgrade"
 status=0
 HOME="$helper_home" PATH=/usr/bin:/bin TOOLS_TEST_EXIT=42 \
     "$TOOLS_TEST_HOME/.local/bin/update-tessera" || status=$?
 test "$status" -eq 42
 
-echo 'Tool checks passed: Tessera install flags, idempotency, upgrade, and update helpers.'
+echo 'Tool checks passed: Tessera install, upgrade, idempotency, and update helper migration.'

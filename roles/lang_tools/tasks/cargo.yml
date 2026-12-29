@@ -40,19 +40,25 @@
   loop_control:
     label: "{{ item.name }}"
 
-- name: Ensure user-local bin directory exists for update helpers
+- name: Remove the retired Zellij update helper
+  ansible.builtin.command:
+    argv:
+      - rm
+      - -f
+      - --
+      - "{{ ansible_facts['user_dir'] }}/.local/bin/update-zellij"
+    removes: "{{ ansible_facts['user_dir'] }}/.local/bin/update-zellij"
+
+- name: Ensure user-local bin directory exists for the Tessera update helper
   ansible.builtin.file:
     path: "{{ ansible_facts['user_dir'] }}/.local/bin"
     state: directory
 
-- name: Install Tessera update helper under both command names
+- name: Install the Tessera update helper
   ansible.builtin.template:
     src: update-tessera.j2
-    dest: "{{ ansible_facts['user_dir'] }}/.local/bin/{{ item }}"
+    dest: "{{ ansible_facts['user_dir'] }}/.local/bin/update-tessera"
     mode: "0755"
-  loop:
-    - update-tessera
-    - update-zellij
 
 # Git-source crates. Tagged crates stay pinned in upgrade mode too.
 - name: cargo install (git source; --upgrade rebuilds selected source)
