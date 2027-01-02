@@ -111,7 +111,7 @@ Environment dispatch uses Ansible facts, not hand-rolled detection:
   than HashiCorp's brew tap, to avoid that tap's trust gate).
 - **Cargo (`cargo install`):** `taplo-cli`, `harper-ls`, `dprint`,
   `markdown-oxide` (git source), and `tessera` from `jsco2t/tessera`, pinned to
-  `v0.3.5` in both default and upgrade modes. Tessera builds with `--locked`
+  `v0.3.8` in both default and upgrade modes. Tessera builds with `--locked`
   and its default features, which include vendored curl and OpenSSL. The
   native package role installs the full `perl` package on Linux to provide
   the required OpenSSL build modules `FindBin` and `IPC::Cmd`.
@@ -145,7 +145,7 @@ configuration routes Markdown through `~/.local/bin/md_router.sh`, which uses
 the adjacent `oom-edit` when available and falls back to `hx` otherwise.
 Tessera uses its own configuration directory. For help adapting existing Zellij
 settings in dotfiles, see the
-[Tessera migration guide](https://github.com/jsco2t/tessera/blob/v0.3.5/docs/MIGRATION.md).
+[Tessera migration guide](https://github.com/jsco2t/tessera/blob/v0.3.8/docs/MIGRATION.md).
 
 ## Usage
 
@@ -183,7 +183,7 @@ The helper invokes rustup's Cargo from `~/.cargo/bin` and runs:
 
 ```bash
 cargo install --locked --force \
-  --git https://github.com/jsco2t/tessera.git --tag v0.3.5 tessera
+  --git https://github.com/jsco2t/tessera.git --tag v0.3.8 tessera
 ```
 
 A default converge installs `~/.cargo/bin/tessera` if it is missing, including

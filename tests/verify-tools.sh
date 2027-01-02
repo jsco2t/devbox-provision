@@ -38,9 +38,9 @@ converge() {
 }
 
 expected_install=$(printf '%s\n' install --locked \
-    --git https://github.com/jsco2t/tessera.git --tag v0.3.5 tessera)
+    --git https://github.com/jsco2t/tessera.git --tag v0.3.8 tessera)
 expected_upgrade=$(printf '%s\n' install --locked --force \
-    --git https://github.com/jsco2t/tessera.git --tag v0.3.5 tessera)
+    --git https://github.com/jsco2t/tessera.git --tag v0.3.8 tessera)
 
 # A machine with Zellij installed still needs Tessera.
 legacy_helper="$TOOLS_TEST_HOME/.local/bin/update-zellij"
